@@ -444,74 +444,37 @@
 // export default PromotionalPackages;
 
 import React, { useEffect, useState, useRef } from 'react';
-import promo1 from '../assets/imgs/promo1.jpeg';
-import promo2 from '../assets/imgs/promo2.jpeg';
-import promo3 from '../assets/imgs/promo3.jpeg';
-import promo4 from '../assets/imgs/promo4.jpeg';
-import promo5 from '../assets/imgs/promo5.jpeg';
-import promo6 from '../assets/imgs/promo6.jpeg';
-import promo7 from '../assets/imgs/promo7.jpeg';
-import promo8 from '../assets/imgs/promo8.jpeg';
-import promo9 from '../assets/imgs/promo9.jpeg';
-import promo10 from '../assets/imgs/promo10.jpg';
-import promo11 from '../assets/imgs/promo11.jpg';
-import promo12 from '../assets/imgs/promo12.jpg';
-import promo13 from '../assets/imgs/promo13.jpeg';
-import promo14 from '../assets/imgs/promo14.jpeg';
-import promo15 from '../assets/imgs/promo15.jpeg';
-import promo16 from '../assets/imgs/promo16.jpeg';
-import promo17 from '../assets/imgs/promo17.jpeg';
-import promo18 from '../assets/imgs/promo18.jpeg';
-import promo19 from '../assets/imgs/promo19.jpeg';
-// NEW: promo20 - promo25 (adjust the extension below if your actual files
-// are .jpg instead of .jpeg, same as promo10-12 above)
-import promo20 from '../assets/imgs/promo20.png';
-import promo21 from '../assets/imgs/promo21.png';
-import promo22 from '../assets/imgs/promo22.png';
-import promo23 from '../assets/imgs/promo23.png';
-import promo24 from '../assets/imgs/promo24.png';
-import promo25 from '../assets/imgs/promo25.png';
-import promo26 from '../assets/imgs/promo26.png';
-import promo27 from '../assets/imgs/promo27.png';
-import promo28 from '../assets/imgs/promo28.png';
+import { allTrips } from './promoTrips';
 
 
-const allImages = [
-  promo1, promo2, promo3, promo4, promo5, promo6, promo7, promo8, promo9, promo10,
-  promo11, promo12, promo13, promo14, promo15, promo16, promo17, promo18, promo19, promo20,
-  promo21, promo22, promo23, promo24, promo25, promo26, promo27, promo28,
-];
+// One card per image, split into rows of `perRow`.
+const buildRows = (images, perRow) => {
+  const cards = images.map((_, i) => ({ id: i + 1, startIndex: i }));
+  const rows = [];
+  for (let i = 0; i < cards.length; i += perRow) rows.push(cards.slice(i, i + perRow));
+  return rows;
+};
 
-const packageConfig = [
-  { id: 1,  startIndex: 0 },
-  { id: 2,  startIndex: 1 },
-  { id: 3,  startIndex: 2 },
-  { id: 4,  startIndex: 3 },
-  { id: 5,  startIndex: 4 },
-  { id: 6,  startIndex: 5 },
-  { id: 7,  startIndex: 6 },
-  { id: 8,  startIndex: 7 },
-  { id: 9,  startIndex: 8 },
-  { id: 10, startIndex: 9 },
-  { id: 11, startIndex: 10 },
-  { id: 12, startIndex: 11 },
-  { id: 13, startIndex: 12 },
-  { id: 14, startIndex: 13 },
-  { id: 15, startIndex: 14 },
-  { id: 16, startIndex: 15 },
-  { id: 17, startIndex: 16 },
-  { id: 18, startIndex: 17 },
-  { id: 19, startIndex: 18 },
-  { id: 20, startIndex: 19 },
-  { id: 21, startIndex: 20 },
-  { id: 22, startIndex: 21 },
-  { id: 23, startIndex: 22 },
-  { id: 24, startIndex: 23 },
-  { id: 25, startIndex: 24 },
-  { id: 26, startIndex: 25 },
-  { id: 27, startIndex: 26 },
-  { id: 28, startIndex: 27 },
-];
+const matchesQuery = (trip, query) => {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const haystack = `${trip.title} ${trip.keywords}`.toLowerCase();
+  return words.every(w => haystack.includes(w));
+};
+
+// True on phone-sized screens; updates when the window is resized.
+const MOBILE_QUERY = '(max-width: 768px)';
+const useIsMobile = () => {
+  const [isMobile, setIsMobile] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia(MOBILE_QUERY).matches
+  );
+  useEffect(() => {
+    const mq = window.matchMedia(MOBILE_QUERY);
+    const onChange = e => setIsMobile(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+  return isMobile;
+};
 
 // How often one card in a row swaps its image (instant swap, not a slide).
 const STEP_INTERVAL = 4000;
@@ -520,12 +483,6 @@ const STEP_INTERVAL = 4000;
 // image changes. Kept well under STEP_INTERVAL so it always finishes
 // before the next swap.
 const BLINK_DURATION = 260;
-
-// Split the flat card list into rows of 4 (matching the 4-column grid).
-const ROWS = [];
-for (let i = 0; i < packageConfig.length; i += 4) {
-  ROWS.push(packageConfig.slice(i, i + 4));
-}
 
 // Ripple order within a row: first card, then last, then walk back down to
 // the second card — e.g. for a row of 4: [0, 3, 2, 1]. Repeats forever.
@@ -543,22 +500,24 @@ const getStepOrder = (rowLength) => {
 // The next image is also never one already showing on another card in the
 // same row, so no two cards in a row are ever identical at the same time.
 // UNCHANGED — position/rotation logic is exactly as before.
-const useRowImageIndices = (row) => {
+const useRowImageIndices = (row, images, rotate = true) => {
   const [indices, setIndices] = useState(() => row.map(card => card.startIndex));
   const stepOrder = useRef(getStepOrder(row.length));
   const step = useRef(0);
 
   useEffect(() => {
+    // While searching, each card keeps showing its own result (no rotation).
+    if (!rotate || images.length <= row.length) return undefined;
     const interval = setInterval(() => {
       setIndices(prev => {
         const next = [...prev];
         const pos = stepOrder.current[step.current % stepOrder.current.length];
         const others = new Set(next.filter((_, idx) => idx !== pos));
 
-        let candidate = (next[pos] + 1) % allImages.length;
+        let candidate = (next[pos] + 1) % images.length;
         let guard = 0;
-        while (others.has(candidate) && guard < allImages.length) {
-          candidate = (candidate + 1) % allImages.length;
+        while (others.has(candidate) && guard < images.length) {
+          candidate = (candidate + 1) % images.length;
           guard += 1;
         }
 
@@ -568,7 +527,7 @@ const useRowImageIndices = (row) => {
       step.current += 1;
     }, STEP_INTERVAL);
     return () => clearInterval(interval);
-  }, []);
+  }, [images, rotate, row.length]);
 
   return indices;
 };
@@ -665,7 +624,7 @@ const Lightbox = ({ img, onClose }) => {
 // Card now blinks (fades out then back in) whenever imgIndex changes,
 // instead of swapping instantly. Position/row logic feeding imgIndex is
 // completely untouched — only the visual transition on change is new.
-const PackageCard = ({ imgIndex, onImageClick }) => {
+const PackageCard = ({ images, imgIndex, onImageClick }) => {
   const [hovered, setHovered] = useState(false);
   const [displayedIndex, setDisplayedIndex] = useState(imgIndex);
   const [blinking, setBlinking] = useState(false);
@@ -719,10 +678,10 @@ const PackageCard = ({ imgIndex, onImageClick }) => {
     >
       <div
         style={{ position: 'relative', width: '100%', overflow: 'hidden', background: '#fffdf7' }}
-        onClick={() => onImageClick(allImages[displayedIndex])}
+        onClick={() => onImageClick(images[displayedIndex])}
       >
         <img
-          src={allImages[displayedIndex]}
+          src={images[displayedIndex]}
           alt="Package"
           style={{
             width: '100%',
@@ -784,14 +743,17 @@ const PackageCard = ({ imgIndex, onImageClick }) => {
 
 // One row of up to 4 cards, sharing a single ripple rotation.
 // UNCHANGED — position/row logic is exactly as before.
-const PackageRow = ({ row, onImageClick }) => {
-  const indices = useRowImageIndices(row);
+const isPhoneRow = (perRow) => perRow <= 2;
+
+const PackageRow = ({ row, images, rotate, perRow, onImageClick }) => {
+  const indices = useRowImageIndices(row, images, rotate);
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '28px' }}>
+    <div style={{ display: 'grid', gridTemplateColumns: `repeat(${perRow}, 1fr)`, gap: isPhoneRow(perRow) ? '14px' : '28px' }}>
       {row.map((card, i) => (
         <PackageCard
           key={card.id}
+          images={images}
           imgIndex={indices[i]}
           onImageClick={onImageClick}
         />
@@ -801,6 +763,8 @@ const PackageRow = ({ row, onImageClick }) => {
 };
 
 const InquiryForm = () => {
+  const isMobile = useIsMobile();
+  const twoCol = isMobile ? '1fr' : '1fr 1fr';
   const [form, setForm] = useState({
     name: '', phone: '', email: '', package: '', date: '', message: '',
   });
@@ -843,7 +807,7 @@ const InquiryForm = () => {
         ))}
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px', marginBottom: '14px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: twoCol, gap: '14px', marginBottom: '14px' }}>
         <div>
           <label style={labelStyle}>Your Name</label>
           <input style={inputStyle} name="name" placeholder="e.g. Rahul Sharma" value={form.name} onChange={handleChange} />
@@ -859,7 +823,7 @@ const InquiryForm = () => {
         <input style={inputStyle} name="email" type="email" placeholder="you@example.com" value={form.email} onChange={handleChange} />
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px', marginBottom: '14px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: twoCol, gap: '14px', marginBottom: '14px' }}>
         <div>
           <label style={labelStyle}>Package Interested In</label>
           <input style={inputStyle} name="package" placeholder="e.g. Meghalaya" value={form.package} onChange={handleChange} />
@@ -900,21 +864,38 @@ const InquiryForm = () => {
   );
 };
 
-const PromotionalPackages = () => {
+// Reusable poster gallery: heading, trip search, rotating 4-per-row grid
+// (2 per row on phones) and the inquiry form. Used by Promotional Packages
+// (all trips) and International Holidays (international trips only).
+export const PromoGallery = ({
+  trips,
+  badge = '✦ Limited Time Offers',
+  title,
+  subtitle,
+  searchPlaceholder = 'Search trips — e.g. Kerala, Bali, honeymoon, Europe',
+}) => {
   const [lightboxImg, setLightboxImg] = useState(null);
+  const [query, setQuery] = useState('');
+  const isMobile = useIsMobile();
+  const perRow = isMobile ? 2 : 4;
+
+  const trimmed = query.trim();
+  const shown = trimmed ? trips.filter(t => matchesQuery(t, trimmed)) : trips;
+  const images = shown.map(t => t.img);
+  const rows = buildRows(images, perRow);
 
   return (
     <div style={{
       minHeight: '100vh',
       background: 'linear-gradient(135deg, #fdf6ec 0%, #fef9f0 50%, #fff8f0 100%)',
-      padding: '60px 40px',
+      padding: isMobile ? '32px 14px' : '60px 40px',
       fontFamily: 'sans-serif',
     }}>
       {lightboxImg && <Lightbox img={lightboxImg} onClose={() => setLightboxImg(null)} />}
 
       <div style={{ maxWidth: '1400px', margin: '0 auto' }}>
 
-        <div style={{ textAlign: 'center', marginBottom: '52px' }}>
+        <div style={{ textAlign: 'center', marginBottom: isMobile ? '28px' : '40px' }}>
           <span style={{
             display: 'inline-block',
             background: 'linear-gradient(90deg, #f59e0b22, #fb923c22)',
@@ -922,15 +903,15 @@ const PromotionalPackages = () => {
             letterSpacing: '2px', textTransform: 'uppercase',
             padding: '6px 18px', borderRadius: '20px',
             border: '1px solid #fcd34d88', marginBottom: '14px',
-          }}>✦ Limited Time Offers</span>
+          }}>{badge}</span>
           <h1 style={{
-            fontSize: '2.4rem', fontWeight: '800', color: '#1e293b',
+            fontSize: isMobile ? '1.8rem' : '2.4rem', fontWeight: '800', color: '#1e293b',
             letterSpacing: '-0.5px', margin: '0 0 10px',
           }}>
-            Promotional Packages
+            {title}
           </h1>
           <p style={{ color: '#92400e', fontSize: '0.97rem', opacity: 0.7, margin: 0 }}>
-            Exclusive deals handpicked just for you
+            {subtitle}
           </p>
           <div style={{
             width: '64px', height: '4px',
@@ -939,9 +920,57 @@ const PromotionalPackages = () => {
           }} />
         </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '28px' }}>
-          {ROWS.map((row, i) => (
-            <PackageRow key={i} row={row} onImageClick={setLightboxImg} />
+        {/* Search trips */}
+        <div style={{ maxWidth: '560px', margin: `0 auto ${isMobile ? '28px' : '44px'}` }}>
+          <div style={{
+            display: 'flex', alignItems: 'center', gap: '10px',
+            background: '#fff', border: '1.5px solid #fde68a', borderRadius: '999px',
+            padding: '10px 18px', boxShadow: '0 4px 20px rgba(251,146,60,0.10)',
+          }}>
+            <span aria-hidden="true" style={{ fontSize: '1rem', opacity: 0.6 }}>🔍</span>
+            <input
+              type="search"
+              value={query}
+              onChange={e => setQuery(e.target.value)}
+              placeholder={searchPlaceholder}
+              aria-label="Search trips"
+              style={{
+                flex: 1, border: 'none', outline: 'none', background: 'transparent',
+                fontSize: '0.95rem', color: '#1e293b', fontFamily: 'sans-serif', minWidth: 0,
+              }}
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => setQuery('')}
+                aria-label="Clear search"
+                style={{
+                  border: 'none', background: '#fef3c7', color: '#92400e', borderRadius: '50%',
+                  width: '26px', height: '26px', cursor: 'pointer', fontSize: '0.8rem', flexShrink: 0,
+                }}
+              >✕</button>
+            )}
+          </div>
+          {trimmed && (
+            <p style={{ textAlign: 'center', fontSize: '0.85rem', color: '#92400e', margin: '10px 0 0' }}>
+              {images.length === 0
+                ? `No trips found for "${trimmed}". Try another place or call us on 9922514719.`
+                : `${images.length} trip${images.length === 1 ? '' : 's'} found for "${trimmed}"`}
+            </p>
+          )}
+        </div>
+
+        {/* key restarts the rows cleanly when the search or screen size changes */}
+        <div key={`${trimmed}|${perRow}`} style={{ display: 'flex', flexDirection: 'column', gap: isMobile ? '14px' : '28px' }}>
+          {rows.map((row, i) => (
+            <PackageRow
+              key={i}
+              row={row}
+              images={images}
+              perRow={perRow}
+              rotate={!trimmed}
+              onImageClick={setLightboxImg}
+            />
           ))}
         </div>
 
@@ -950,5 +979,13 @@ const PromotionalPackages = () => {
     </div>
   );
 };
+
+const PromotionalPackages = () => (
+  <PromoGallery
+    trips={allTrips}
+    title="Promotional Packages"
+    subtitle="Exclusive deals handpicked just for you"
+  />
+);
 
 export default PromotionalPackages;

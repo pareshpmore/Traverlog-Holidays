@@ -4,7 +4,23 @@ const fetch = require('node-fetch');
 const cors = require('cors');
 
 const app = express();
-app.use(cors()); // allows your React app (localhost:5173) to call this
+const allowedOrigins = [
+  'https://cabroute.in',
+  'https://www.cabroute.in',
+  'http://localhost:5173',
+  'http://localhost:3000'
+];
+
+app.use(cors({
+  origin: (origin, callback) => {
+    if (!origin || allowedOrigins.includes(origin)) {
+      callback(null, true);
+      return;
+    }
+    callback(new Error('Not allowed by CORS'));
+  },
+  credentials: true,
+}));
 
 app.get('/api/world-trips', async (req, res) => {
   const { cityCode } = req.query; // e.g. NEW_YORK, PARIS, LONDON

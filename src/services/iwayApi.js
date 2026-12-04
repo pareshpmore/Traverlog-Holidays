@@ -2,7 +2,7 @@
 // src/services/iwayApi.js
 // ============================================================
 
-const BASE_URL = "https://iwayproxy-fhq2rwxr2a-uc.a.run.app";
+const BASE_URL = import.meta.env.VITE_API_URL || "https://api.cabroute.in";
 let accessToken = null;
 let refreshToken = null;
 

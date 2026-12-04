@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'https://api.cabroute.in';
+
 function WorldTrips() {
   const [collections, setCollections] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    fetch('http://localhost:4000/api/world-trips?cityCode=NEW_YORK')
+    fetch(`${API_BASE_URL}/api/world-trips?cityCode=NEW_YORK`)
       .then((res) => {
         if (!res.ok) throw new Error('Failed to fetch');
         return res.json();

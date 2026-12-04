@@ -3,61 +3,7 @@ import { useSearchParams, Link } from 'react-router-dom';
 import { collection, onSnapshot } from 'firebase/firestore';
 import { db } from '../../firebase';
 import PackageCard from '../components/PackageCard';
-import { TOURS } from './domestic/maharashtra/Toursdata';
-
-const getDurationDays = (pkg) => {
-  if (typeof pkg?.duration?.days === 'number') return pkg.duration.days;
-  if (typeof pkg?.duration?.days === 'string') {
-    const parsed = Number.parseInt(pkg.duration.days, 10);
-    if (!Number.isNaN(parsed)) return parsed;
-  }
-  if (typeof pkg?.duration?.nights === 'number') return pkg.duration.nights + 1;
-  if (typeof pkg?.duration === 'string') {
-    const match = pkg.duration.match(/(\d+)\s*days?/i);
-    if (match) return Number(match[1]);
-  }
-  return 9999;
-};
-
-const fallbackPackages = TOURS.map((tour) => ({
-  id: tour.id,
-  name: tour.title,
-  description: tour.tagline,
-  category: 'domestic',
-  type: 'tour',
-  destination: tour.region,
-  location: tour.region,
-  place: tour.region,
-  slug: tour.id,
-  duration: { days: getDurationDays({ duration: tour.duration }), nights: getDurationDays({ duration: tour.duration }) - 1 },
-  itinerary: Array.isArray(tour.itinerary)
-    ? tour.itinerary.map((day) => ({
-        title: day?.title,
-        description: day?.body,
-        hotel: day?.highlights?.[0]?.text || '',
-      }))
-    : [],
-  images: Array.isArray(tour.images) ? tour.images.map((image) => image.src) : [],
-  path: '/domestic/maharashtra',
-}));
-
-const getSearchableValues = (pkg) => {
-  const itineraryText = Array.isArray(pkg?.itinerary)
-    ? pkg.itinerary.flatMap((day) => [day?.title, day?.description, day?.hotel])
-    : [];
-
-  return [
-    pkg?.name,
-    pkg?.description,
-    pkg?.category,
-    pkg?.type,
-    pkg?.destination,
-    pkg?.location,
-    pkg?.place,
-    pkg?.slug,
-    ...itineraryText,
-  ].filter(Boolean);
-};
+import { fallbackPackages, getDurationDays, getSearchCorrection, matchesTourSearch } from '../utils/tourSearch';
 
 export default function SearchResults() {
   const [searchParams] = useSearchParams();
@@ -89,13 +35,13 @@ export default function SearchResults() {
         const key = pkg?.id || pkg?.name;
         return key && self.findIndex((item) => (item?.id || item?.name) === key) === index;
       })
-      .filter((pkg) => {
-        return getSearchableValues(pkg).some((value) => String(value).toLowerCase().includes(normalized));
-      })
+      .filter((pkg) => matchesTourSearch(pkg, normalized))
       .sort((a, b) => getDurationDays(a) - getDurationDays(b));
 
     return combinedPackages;
   }, [packages, queryParam]);
+
+  const correction = useMemo(() => getSearchCorrection(queryParam, [...packages, ...fallbackPackages]), [packages, queryParam]);
 
   return (
     <div className="container mx-auto px-4 py-10">
@@ -103,6 +49,7 @@ export default function SearchResults() {
         <h1 className="text-3xl font-bold text-slate-800">Search Results</h1>
         <p className="mt-2 text-slate-600">
           Showing trips for <span className="font-semibold text-[#a34f12]">{queryParam}</span>
+          {correction && <> <span className="text-slate-400">— showing matches for</span> <span className="font-semibold text-[#a34f12]">{correction}</span></>}
         </p>
       </div>
 

@@ -1,3 +1,5 @@
+
+
 // // src/App.jsx
 // import React from 'react';
 // import { Routes, Route, Navigate } from 'react-router-dom';
@@ -31,6 +33,11 @@
 // import KeralaTours from './pages/domestic/kerala/KeralaTours';
 // import SearchResults from './pages/SearchResults';
 // import CoorgOotyTours from './pages/domestic/coorgooty/CoorgOotyTours';
+// import TamilNaduTours from './pages/domestic/tamilnadu';
+// import KarnatakaTours from './pages/domestic/karnataka';
+// import OdishaTours from './pages/domestic/odisa';
+// import SikkimTours from './pages/domestic/sikkim';
+// import GujaratTours from './pages/domestic/gujrat';
 // import Worldtrips from './pages/Worldtrips';
 
 
@@ -90,6 +97,11 @@
 //             <Route path="/domestic/rajasthan" element={<RajasthanTours />} />
 //             <Route path="/domestic/kerala" element={<KeralaTours />} />
 //             <Route path="/domestic/coorg-ooty" element={<CoorgOotyTours/>} />
+//             <Route path="/domestic/tamilnadu" element={<TamilNaduTours/>} />
+//             <Route path="/domestic/karnataka" element={<KarnatakaTours/>} />
+//             <Route path="/domestic/odisha" element={<OdishaTours/>} />
+//             <Route path="/domestic/sikkim" element={<SikkimTours/>} />
+//             <Route path="/domestic/gujarat" element={<GujaratTours/>} />
             
 //             {/* Protected Admin Routes */}
 //             <Route path="admin" element={
@@ -149,7 +161,7 @@ import Birthday from './pages/Birthday';
 import Festival from './pages/Festival';
 import HotelBooking from './pages/HotelBooking';
 import FlightBooking from './pages/FlightBooking';
-import CabBooking from './pages/CabBooking';
+// import CabBooking from './pages/CabBooking'; // replaced by external link to cabroute.in
 import HoneymoonPackages from './components/HoneymoonPackages';
 import AdminDashboard from './pages/admin/AdminDashboard';
 import DashboardHome from './pages/admin/DashboardHome';
@@ -167,8 +179,19 @@ import SearchResults from './pages/SearchResults';
 import CoorgOotyTours from './pages/domestic/coorgooty/CoorgOotyTours';
 import TamilNaduTours from './pages/domestic/tamilnadu';
 import KarnatakaTours from './pages/domestic/karnataka';
+import SikkimTours from './pages/domestic/sikkim';
+import OdishaTours from './pages/domestic/odisa';
+import GujaratTours from './pages/domestic/gujrat';
+import UttarakhandTours from './pages/domestic/uttarakhand';
 import Worldtrips from './pages/Worldtrips';
+import InternationalHolidays from './pages/InternationalHolidays';
 
+
+// Sends old /cab and /cab-booking links to the external cab site.
+const ExternalRedirect = ({ to }) => {
+  React.useEffect(() => { window.location.replace(to); }, [to]);
+  return null;
+};
 
 // Placeholder component
 const Domestic = () => (
@@ -208,15 +231,17 @@ function App() {
             <Route path="hotel-booking" element={<HotelBooking />} />
             <Route path="flight" element={<Navigate to="/flight-booking" replace />} />
             <Route path="flight-booking" element={<FlightBooking />} />
-            <Route path="cab" element={<Navigate to="/cab-Booking" replace />} />
-            <Route path="cab-Booking" element={<CabBooking />} />
+            {/* Cab booking now lives on our sister site cabroute.in */}
+            <Route path="cab" element={<ExternalRedirect to="https://cabroute.in/" />} />
+            <Route path="cab-Booking" element={<ExternalRedirect to="https://cabroute.in/" />} />
             <Route path="anniversary" element={<Anniversary />} />
             <Route path="birthday" element={<Birthday />} />
             <Route path="festival" element={<Festival />} />
           <Route path="world-trips" element={<Navigate to="/Worldtrips"/>} />
 <Route path="worldtrips" element={<Worldtrips />} />
             <Route path="domestic" element={<Domestic />} />
-            <Route path="international" element={<International />} />
+            <Route path="international" element={<Navigate to="/international-holidays" replace />} />
+            <Route path="international-holidays" element={<InternationalHolidays />} />
             <Route path="package/:slug" element={<PackageDetail />} />
             <Route path="search" element={<SearchResults />} />
             <Route path=":category" element={<CategoryPackages />} />
@@ -228,6 +253,10 @@ function App() {
             <Route path="/domestic/coorg-ooty" element={<CoorgOotyTours/>} />
             <Route path="/domestic/tamilnadu" element={<TamilNaduTours/>} />
             <Route path="/domestic/karnataka" element={<KarnatakaTours/>} />
+            <Route path="/domestic/sikkim" element={<SikkimTours/>} />
+            <Route path="/domestic/odisha" element={<OdishaTours/>} />
+            <Route path="/domestic/gujarat" element={<GujaratTours/>} />
+            <Route path="/domestic/uttarakhand" element={<UttarakhandTours/>} />
             
             {/* Protected Admin Routes */}
             <Route path="admin" element={

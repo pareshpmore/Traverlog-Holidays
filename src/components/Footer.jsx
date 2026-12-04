@@ -49,9 +49,9 @@ const Footer = () => {
                 </Link>
               </li>
               <li>
-                <Link to="/cab-booking" className="text-gray-400 hover:text-white transition-colors">
+                <a href="https://cabroute.in/" target="_blank" rel="noopener noreferrer" className="text-gray-400 hover:text-white transition-colors">
                   Cabs
-                </Link>
+                </a>
               </li>
               <li>
                 <Link to="/login" className="text-gray-400 hover:text-white transition-colors">

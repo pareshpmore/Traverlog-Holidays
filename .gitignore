@@ -25,3 +25,7 @@ src/firebase.js
 *.njsproj
 *.sln
 *.sw?
+
+# Local secrets & build archives
+.env
+dist.zip

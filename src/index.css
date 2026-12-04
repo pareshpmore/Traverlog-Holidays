@@ -20,3 +20,61 @@ code {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+.nav-promo-highlight {
+  display: inline-block;
+  padding: 0.1rem 0.5rem;
+  border-radius: 9999px;
+  color: #5a2f16;
+  background: #fbbf24;
+  box-shadow: 0 0 0 1px rgba(255, 251, 235, 0.7);
+  animation: nav-promo-blink 0.8s ease-in-out infinite;
+}
+
+@keyframes nav-promo-blink {
+  0%, 100% { 
+    opacity: 1; 
+    transform: scale(1);
+  }
+  50% { 
+    opacity: 0.4; 
+    transform: scale(1.05);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-promo-highlight { animation: none; }
+}
+
+/* ---------- Google Translate language picker ---------- */
+.gt-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.95);
+  color: #5a2f16;
+}
+.gt-icon { width: 16px; height: 16px; flex-shrink: 0; }
+.gt-wrapper .goog-te-gadget-simple {
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+  font-size: 13px !important;
+  white-space: nowrap;
+}
+.gt-wrapper .goog-te-gadget-simple a,
+.gt-wrapper .goog-te-gadget-simple span { color: #5a2f16 !important; text-decoration: none !important; }
+.gt-wrapper .goog-te-gadget-icon { display: none !important; }
+.gt-wrapper .goog-te-gadget-simple img { display: none !important; }
+
+/* Hide Google's top banner bar and stop it pushing the page down */
+/* (only the banner — the language dropdown iframe must stay visible) */
+.goog-te-banner-frame,
+body > div.skiptranslate { display: none !important; }
+body { top: 0 !important; }
+/* Hide the hover tooltip / highlight Google adds to translated text */
+#goog-gt-tt, .goog-te-balloon-frame { display: none !important; }
+.goog-text-highlight { background: none !important; box-shadow: none !important; }
